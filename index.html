@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="5K Plan">
+<title>5K in 6 weken</title>
+<style>
+  :root {
+    --blue: #1560E9;
+    --sand: #EACDA5;
+    --lightsand: #F8EFE3;
+    --black: #111111;
+    --grey: #6b6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--lightsand);
+    color: var(--black);
+    padding-bottom: 40px;
+  }
+  header {
+    background: var(--blue);
+    color: white;
+    padding: 28px 20px 22px;
+    padding-top: max(28px, env(safe-area-inset-top));
+  }
+  header h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+  header p { margin: 0; font-size: 13px; opacity: 0.85; }
+
+  .summary {
+    display: flex;
+    gap: 10px;
+    padding: 16px 16px 4px;
+  }
+  .summary-card {
+    flex: 1;
+    background: white;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }
+  .summary-card .num { font-size: 24px; font-weight: 700; color: var(--blue); }
+  .summary-card .label { font-size: 11px; color: var(--grey); margin-top: 2px; }
+
+  .progress-bar-wrap {
+    margin: 12px 16px 4px;
+    background: white;
+    border-radius: 999px;
+    height: 10px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--blue);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  main { padding: 8px 16px 16px; }
+
+  .week {
+    background: white;
+    border-radius: 12px;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .week-header {
+    padding: 12px 14px;
+    background: var(--sand);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .week-header .title { font-weight: 700; font-size: 15px; }
+  .week-header .subtitle { font-size: 12px; color: #4a3a20; margin-top: 2px; }
+  .week-badge {
+    background: var(--black);
+    color: white;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .session {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--lightsand);
+  }
+  .checkbox {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 2px solid var(--blue);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: white;
+    background: white;
+  }
+  .checkbox.checked {
+    background: var(--blue);
+  }
+  .session-text { flex: 1; }
+  .session-day { font-size: 14px; font-weight: 600; }
+  .session-desc { font-size: 12.5px; color: var(--grey); margin-top: 1px; }
+  .session.done .session-day { text-decoration: line-through; color: var(--grey); }
+
+  .final-note {
+    margin-top: 16px;
+    background: var(--black);
+    color: white;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .final-note b { color: var(--sand); }
+
+  .reset-btn {
+    display: block;
+    margin: 20px auto 0;
+    background: none;
+    border: 1px solid var(--grey);
+    color: var(--grey);
+    font-size: 12px;
+    padding: 8px 16px;
+    border-radius: 999px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>5K onder de 35 minuten</h1>
+  <p>6-weken opbouwschema, elleboog-vriendelijk</p>
+</header>
+
+<div class="summary">
+  <div class="summary-card">
+    <div class="num" id="doneCount">0</div>
+    <div class="label">voltooid</div>
+  </div>
+  <div class="summary-card">
+    <div class="num" id="totalCount">0</div>
+    <div class="label">nog te gaan</div>
+  </div>
+  <div class="summary-card">
+    <div class="num" id="pctCount">0%</div>
+    <div class="label">op schema</div>
+  </div>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="progress-bar-fill" id="progressFill"></div>
+</div>
+
+<main id="weeksContainer"></main>
+
+<button class="reset-btn" id="resetBtn">Reset voortgang</button>
+
+<script>
+const plan = [
+  {
+    week: 1,
+    subtitle: "Run-walk, 24 min actief",
+    sessions: [
+      { day: "Dinsdag", desc: "2 min joggen / 1 min wandelen x 8" },
+      { day: "Donderdag", desc: "2 min joggen / 1 min wandelen x 8" },
+      { day: "Zaterdag", desc: "2 min joggen / 1 min wandelen x 8" },
+    ]
+  },
+  {
+    week: 2,
+    subtitle: "Run-walk, 24 min actief",
+    sessions: [
+      { day: "Dinsdag", desc: "2 min joggen / 1 min wandelen x 8" },
+      { day: "Donderdag", desc: "2 min joggen / 1 min wandelen x 8" },
+      { day: "Zaterdag", desc: "2 min joggen / 1 min wandelen x 8" },
+    ]
+  },
+  {
+    week: 3,
+    subtitle: "Langere joglaps, opbouw naar 30 min",
+    sessions: [
+      { day: "Dinsdag", desc: "4 min joggen / 1 min wandelen, 25 min totaal" },
+      { day: "Donderdag", desc: "4 min joggen / 1 min wandelen, 27 min totaal" },
+      { day: "Zaterdag", desc: "4 min joggen / 1 min wandelen, 30 min totaal" },
+    ]
+  },
+  {
+    week: 4,
+    subtitle: "Langere joglaps, 30 min",
+    sessions: [
+      { day: "Dinsdag", desc: "4 min joggen / 1 min wandelen, 30 min totaal" },
+      { day: "Donderdag", desc: "4 min joggen / 1 min wandelen, 30 min totaal" },
+      { day: "Zaterdag", desc: "4 min joggen / 1 min wandelen, 30 min totaal" },
+    ]
+  },
+  {
+    week: 5,
+    subtitle: "5K aan één stuk, geen tijdsdruk",
+    sessions: [
+      { day: "Dinsdag", desc: "5K rustig uitlopen, zonder stoppen" },
+      { day: "Donderdag", desc: "5K rustig uitlopen, zonder stoppen" },
+      { day: "Zaterdag", desc: "5K rustig uitlopen, zonder stoppen" },
+    ]
+  },
+  {
+    week: 6,
+    subtitle: "Afbouw en tijdstest",
+    sessions: [
+      { day: "Dinsdag", desc: "Rustige duurloop, laag tempo" },
+      { day: "Donderdag", desc: "Rustige duurloop, laag tempo" },
+      { day: "Zaterdag", desc: "Tijdstest: 5K onder 35 minuten" },
+    ]
+  },
+];
+
+const STORAGE_KEY = "5k-plan-progress";
+let state = {};
+
+function sessionKey(w, i) {
+  return "w" + w + "-s" + i;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    state = raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    state = {};
+  }
+  render();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    // opslag niet beschikbaar, voortgang blijft zichtbaar in de huidige sessie
+  }
+}
+
+function toggle(key) {
+  state[key] = !state[key];
+  saveState();
+  render();
+}
+
+function resetAll() {
+  state = {};
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (e) {
+    // negeren
+  }
+  render();
+}
+
+function render() {
+  const container = document.getElementById("weeksContainer");
+  container.innerHTML = "";
+  let total = 0;
+  let done = 0;
+
+  plan.forEach(week => {
+    const weekDone = week.sessions.filter((s, i) => state[sessionKey(week.week, i)]).length;
+    total += week.sessions.length;
+    done += weekDone;
+
+    const weekDiv = document.createElement("div");
+    weekDiv.className = "week";
+
+    const header = document.createElement("div");
+    header.className = "week-header";
+    header.innerHTML = `
+      <div>
+        <div class="title">Week ${week.week}</div>
+        <div class="subtitle">${week.subtitle}</div>
+      </div>
+      <div class="week-badge">${week.sessions.length - weekDone} nog te gaan</div>
+    `;
+    weekDiv.appendChild(header);
+
+    week.sessions.forEach((s, i) => {
+      const key = sessionKey(week.week, i);
+      const isDone = !!state[key];
+      const sessionDiv = document.createElement("div");
+      sessionDiv.className = "session" + (isDone ? " done" : "");
+      sessionDiv.innerHTML = `
+        <div class="checkbox ${isDone ? 'checked' : ''}">${isDone ? '✓' : ''}</div>
+        <div class="session-text">
+          <div class="session-day">${s.day}</div>
+          <div class="session-desc">${s.desc}</div>
+        </div>
+      `;
+      sessionDiv.addEventListener("click", () => toggle(key));
+      weekDiv.appendChild(sessionDiv);
+    });
+
+    container.appendChild(weekDiv);
+  });
+
+  const note = document.createElement("div");
+  note.className = "final-note";
+  note.innerHTML = `<b>Let op:</b> bij elleboogpijn tijdens het lopen, direct stoppen. Dit schema belast alleen benen en cardio, niet de arm. Bij twijfel eerst overleggen met de specialist van Bergman Clinics.`;
+  container.appendChild(note);
+
+  document.getElementById("doneCount").textContent = done;
+  document.getElementById("totalCount").textContent = total - done;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById("pctCount").textContent = pct + "%";
+  document.getElementById("progressFill").style.width = pct + "%";
+}
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (confirm("Weet je zeker dat je alle voortgang wilt resetten?")) {
+    resetAll();
+  }
+});
+
+loadState();
+</script>
+
+</body>
+</html>
